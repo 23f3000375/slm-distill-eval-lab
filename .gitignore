@@ -1,0 +1,22 @@
+# Environment & secrets
+.env
+.venv/
+venv/
+ENV/
+
+# Python bytecode & test caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+
+# Generated datasets & local model artifacts
+data/*.jsonl
+outputs/
+*.gguf
+*.safetensors
+
+# Local uploader & OS files
+push_to_github.ps1
+.DS_Store
+Thumbs.db

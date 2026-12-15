@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>SLM Distillation &amp; Eval Lab</title>
+  <style>
+    :root {
+      --bg: #f6f7f5;
+      --surface: #ffffff;
+      --border: #e2e5df;
+      --text: #1f2933;
+      --muted: #616e7c;
+      --accent: #3b5b6d;
+      --ok: #2e6f56;
+      --warn: #9b4d3f;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg); color: var(--text); line-height: 1.5;
+    }
+    .wrap { max-width: 1080px; margin: 0 auto; padding: 32px 20px; }
+    h1 { margin: 0 0 6px; font-size: 1.75rem; color: var(--accent); }
+    p.sub { margin: 0 0 24px; color: var(--muted); }
+    textarea {
+      width: 100%; min-height: 130px; padding: 14px; border: 1px solid var(--border);
+      border-radius: 10px; font-family: ui-monospace, monospace; font-size: 0.9rem;
+      background: var(--surface); color: var(--text);
+    }
+    button {
+      margin-top: 12px; padding: 10px 20px; border: none; border-radius: 8px;
+      background: var(--accent); color: #fff; font-weight: 600; cursor: pointer;
+    }
+    button:hover { opacity: 0.92; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin-top: 24px; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      padding: 16px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .meta { display: flex; gap: 10px; flex-wrap: wrap; font-size: 0.82rem; color: var(--muted); }
+    .badge { padding: 2px 8px; border-radius: 999px; font-weight: 600; font-size: 0.78rem; }
+    .pass { background: #e6f2ec; color: var(--ok); }
+    .fail { background: #f8e9e6; color: var(--warn); }
+    pre {
+      margin: 0; padding: 12px; background: #f2f4f1; border-radius: 8px;
+      overflow-x: auto; font-size: 0.8rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>SLM Distillation &amp; Cost-Latency Eval Lab</h1>
+    <p class="sub">Compare Base 3B vs. QLoRA-Distilled 3B (4-bit) vs. 120B Teacher on deterministic JSON &amp; HITL rubrics.</p>
+    <textarea id="doc">From: billing@northbridgecloud.com
+Subject: Invoice INV-2026-1042 - Payment Due
+Vendor: Northbridge Cloud Ltd | Currency: GBP
+Issue Date: 2026-12-12 | Due Date: 2027-01-12
+1) Managed Inference Cluster (4 x 500.00) = 2000.00
+Subtotal: 2000.00 | Tax: 400.00 | Total Due: 2450.00</textarea>
+    <br />
+    <button onclick="runCompare()">Run Side-by-Side Comparison</button>
+    <div id="results" class="grid"></div>
+  </div>
+  <script>
+    async function runCompare() {
+      const box = document.getElementById("results");
+      box.innerHTML = "<p>Evaluating...</p>";
+      const res = await fetch("/api/compare", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({document_text: document.getElementById("doc").value})
+      });
+      const data = await res.json();
+      box.innerHTML = data.results.map(r => `
+        <div class="card">
+          <strong>${r.model}</strong>
+          <div class="meta">
+            <span class="badge ${r.rubric_passed ? 'pass' : 'fail'}">${r.rubric_passed ? 'Rubric PASS' : 'Rubric FAIL'}</span>
+            <span>${r.latency_ms} ms</span>
+            <span>$${r.est_cost_usd.toFixed(5)}/doc</span>
+          </div>
+          ${r.errors && r.errors.length ? `<div style="color:#9b4d3f;font-size:0.82rem;">${r.errors.join(', ')}</div>` : ''}
+          <pre>${JSON.stringify(r.output, null, 2)}</pre>
+        </div>
+      `).join("");
+    }
+    runCompare();
+  </script>
+</body>
+</html>
